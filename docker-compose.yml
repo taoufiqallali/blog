@@ -21,9 +21,9 @@ services:
   postgres:
     image: postgres:15-alpine
     environment:
-      POSTGRES_USER: blogappuser
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: blogdb
+      POSTGRES_USER: ${db_user}
+      POSTGRES_PASSWORD: ${db_password}
+      POSTGRES_DB: ${db_name}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -31,17 +31,21 @@ services:
 
   blog-backend:
     build: ./blog-backend
+    container_name: blog_backend
+    volumes:
+      - ./otel/opentelemetry-javaagent.jar:/otel/opentelemetry-javaagent.jar
     ports:
       - "8080:8080"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/blogdb
-      - SPRING_DATASOURCE_USERNAME=blogappuser
-      - SPRING_DATASOURCE_PASSWORD=password
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${db_name}
+      - SPRING_DATASOURCE_USERNAME=${db_user}
+      - SPRING_DATASOURCE_PASSWORD=${db_password}
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
       - OTEL_SERVICE_NAME=blog-backend
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://192.168.3.117/v1/metrics/
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${monitoring_server_ip_or_domain_name}/v1/metrics/
       - OTEL_METRICS_EXPORTER=otlp
       - OTEL_LOGS_EXPORTER=otlp
+      - JAVA_TOOL_OPTIONS=-javaagent:/otel/opentelemetry-javaagent.jar
     depends_on:
       - postgres
     
